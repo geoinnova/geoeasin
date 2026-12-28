@@ -19,24 +19,24 @@ class RangeUsingIneffectiveAreas(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer('speciedistribution', 'Species distribution',
-                                                            types=[QgsProcessing.TypeVectorAnyGeometry],
+                                                            types=[QgsProcessing.SourceType.TypeVectorAnyGeometry],
                                                             defaultValue=None))
         self.addParameter(QgsProcessingParameterNumber('dispersaldistance', 'Dispersal distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=0))
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=0))
         self.addParameter(
             QgsProcessingParameterVectorLayer('referencegrid', 'Reference grid or administrative boundaries',
-                                              types=[QgsProcessing.TypeVectorPolygon], defaultValue=None))
+                                              types=[QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None))
         param = QgsProcessingParameterVectorLayer('Inefectiveareasuchasbarriersorinefectiveecosistems',
                                                   'Inefective area (such as barriers or inefective ecosystems)',
-                                                  types=[QgsProcessing.TypeVector], defaultValue=None)
-        param.setFlags(param.flags() | QgsProcessingParameterDefinition.FlagAdvanced)
+                                                  types=[QgsProcessing.SourceType.TypeVector], defaultValue=None)
+        param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
         param = QgsProcessingParameterNumber('inefectivedistance', 'Inefective distance o presure distance',
-                                             type=QgsProcessingParameterNumber.Double, minValue=-1.79769e+308,
+                                             type=QgsProcessingParameterNumber.Type.Double, minValue=-1.79769e+308,
                                              maxValue=1.79769e+308, defaultValue=0)
-        param.setFlags(param.flags() | QgsProcessingParameterDefinition.FlagAdvanced)
+        param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
-        self.addParameter(QgsProcessingParameterFeatureSink('Range', 'Range', type=QgsProcessing.TypeVectorAnyGeometry,
+        self.addParameter(QgsProcessingParameterFeatureSink('Range', 'Range', type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, defaultValue=None))
 
     def processAlgorithm(self, parameters, context, model_feedback):

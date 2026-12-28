@@ -4,9 +4,10 @@
 
 [general]
 name=GeoEASIN
-qgisMinimumVersion=3.16
+qgisMinimumVersion=3.22
+qgisMaximumVersion=4.99
 description=Web services downloader and tools to analyze the European Alien Species Information Network data (EASIN).
-version=2.0
+version=2.1
 author=Patricio Soriano (Geoinnova, python development), Roberto Matellanes (GIS&Beers, processing tools)
 email=gis@geoinnova.org
 
@@ -21,9 +22,10 @@ repository=https://github.com/geoinnova/geoeasin
 hasProcessingProvider=yes
 # Uncomment the following line and add your changelog:
 changelog=
+    28.12.2026 V2.1: QGIS 4 / Qt6 support (QGIS 3.22 to 4.x). Network requests use the QGIS proxy and timeout settings. Search terms are encoded in the URL. Network and API errors are shown in the log instead of being ignored. Fixed errors when changing the filters. Unused development files removed.
     04.09.2023 V2.0: New realese: Changes for the new EASIN API. New filters in the form. Statistics on fields of the grid layer in the Log tab
     15.01.2022 V1.1: Grouped processing tools. Added control messages (download, zoom in)
-	12.01.2022 V1.0: Version 1.0
+    12.01.2022 V1.0: Version 1.0
 
 # Tags are comma separated with spaces allowed
 tags=open data, EASIN, EU, download, European Alien Species, web services, biodiversity, ecology, species
@@ -33,6 +35,7 @@ category=Web
 icon=icon.png
 # experimental flag
 experimental=False
+supportsQt6=True
 
 # deprecated flag (applies to the whole plugin, not just a single version)
 deprecated=False

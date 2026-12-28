@@ -19,13 +19,13 @@ class CreateGridOverlayDistribution(QgsProcessingAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(
             QgsProcessingParameterVectorLayer('Speciesgriddistribution', 'Occurences or species distribution grid',
-                                              types=[QgsProcessing.TypeVectorAnyGeometry], defaultValue=None))
+                                              types=[QgsProcessing.SourceType.TypeVectorAnyGeometry], defaultValue=None))
         self.addParameter(QgsProcessingParameterNumber('Horizontaldistance', 'Horizontal distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=None))
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=None))
         self.addParameter(QgsProcessingParameterNumber('Verticaldistance', 'Vertical distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=None))
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=None))
         self.addParameter(
-            QgsProcessingParameterFeatureSink('OutputGrid', 'Output grid', type=QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessingParameterFeatureSink('OutputGrid', 'Output grid', type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                               createByDefault=True, defaultValue='TEMPORARY_OUTPUT'))
 
     def processAlgorithm(self, parameters, context, model_feedback):

@@ -1,13 +1,13 @@
 from os import path
 
-from PyQt5.QtGui import QIcon
+from qgis.PyQt.QtGui import QIcon
 from qgis.core import QgsProcessingProvider
 
-from .analysis import *
-from .dispersion import *
-from .distribuition import *
-from .monitoring import *
-from .range import *
+from .analysis import DissolveDistributionArea, EnvironmentStatistics
+from .dispersion import HydroNetwork, HydroNetworkDispersion, WatershedDispersion
+from .distribuition import CreateANewGrid, CreateGridOverlayDistribution
+from .monitoring import AlienSpeciesHydroNetworkMonitoring
+from .range import Range, RangeUsingGridDimension, RangeUsingIneffectiveAreas
 
 
 class ProcessingToolsProvider(QgsProcessingProvider):

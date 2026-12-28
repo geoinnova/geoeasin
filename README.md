@@ -2,7 +2,7 @@
 
 Web services downloader and tools to analyze the European Alien Species Information Network data (EASIN) with QGIS.
 
-This plugin is compatible with QGIS v3.16 or later.
+This plugin is compatible with QGIS 3.22 to 4.x.
 
 More info about the <a href="https://easin.jrc.ec.europa.eu/easin/Services/RestfulWebService">EASIN Geospatial Web
 Services</a>

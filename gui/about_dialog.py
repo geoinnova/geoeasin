@@ -40,5 +40,5 @@ class AboutDialog(QtWidgets.QDialog, FORM_CLASS):
             '<p><strong>Source code:</strong> <a href="https://github.com/geoinnova/geoeasin">GitHub</a></p>')
 
     def get_license_text(self):
-        with open(os.path.join(CURR_PATH, 'LICENSE')) as f:
+        with open(os.path.join(CURR_PATH, 'LICENSE'), encoding='utf-8') as f:
             return f.read()

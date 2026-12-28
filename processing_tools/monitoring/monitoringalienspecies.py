@@ -17,12 +17,12 @@ class AlienSpeciesHydroNetworkMonitoring(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer('Hydronetworkaffected', 'Hydro network affected ',
-                                                            types=[QgsProcessing.TypeVectorLine], defaultValue=None))
+                                                            types=[QgsProcessing.SourceType.TypeVectorLine], defaultValue=None))
         self.addParameter(QgsProcessingParameterVectorLayer('Watershedsoradministrativemanagementlimits',
                                                             'Watersheds or administrative management limits',
-                                                            types=[QgsProcessing.TypeVectorPolygon], defaultValue=None))
+                                                            types=[QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None))
         self.addParameter(QgsProcessingParameterFeatureSink('MonitoringPoints', 'Monitoring points',
-                                                            type=QgsProcessing.TypeVectorAnyGeometry,
+                                                            type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, supportsAppend=True,
                                                             defaultValue=None))
 

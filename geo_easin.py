@@ -5,10 +5,9 @@
 import os
 import os.path
 
-from PyQt5.QtWidgets import QMenu
 from qgis.PyQt.QtCore import QSettings, QTranslator, QCoreApplication, Qt
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction
+from qgis.PyQt.QtWidgets import QAction, QMenu
 from qgis.core import QgsApplication
 
 from .gui.about_dialog import AboutDialog
@@ -30,7 +29,7 @@ class GeoEASIN:
         self.actions = []
 
         # initialize locale
-        locale = QSettings().value('locale/userLocale')[0:2]
+        locale = (QSettings().value('locale/userLocale') or 'en')[0:2]
         locale_path = os.path.join(
             self.plugin_dir,
             'i18n',
@@ -206,7 +205,7 @@ class GeoEASIN:
             # dockwidget may not exist if:
             #    first run of plugin
             #    removed on close (see self.onClosePlugin method)
-            if self.dockwidget == None:
+            if self.dockwidget is None:
                 # Create the dockwidget (after translation) and keep reference
                 self.dockwidget = GeoEASINDockWidget(self.iface)
 
@@ -215,7 +214,7 @@ class GeoEASIN:
 
             # show the dockwidget
             # TODO: fix to allow choice of dock location
-            self.iface.addDockWidget(Qt.RightDockWidgetArea, self.dockwidget)
+            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dockwidget)
             self.dockwidget.show()
 
     def open_dlg_about(self):
@@ -223,13 +222,13 @@ class GeoEASIN:
 
         # Create the dialog with elements (after translation) and keep reference
         # Only create GUI ONCE in callback, so that it will only load when the plugin is started
-        if self.first_start == True:
+        if self.first_start:
             self.first_start = False
 
         # show the dialog
         self.dlgAbout.show()
         # Run the dialog event loop
-        result = self.dlgAbout.exec_()
+        result = self.dlgAbout.exec()
         # See if OK was pressed
         if result:
             # Do something useful here - delete the line containing pass and

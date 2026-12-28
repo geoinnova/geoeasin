@@ -18,14 +18,14 @@ class RangeUsingGridDimension(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer('speciedistribution', 'Species distribution',
-                                                            types=[QgsProcessing.TypeVector], defaultValue=None))
+                                                            types=[QgsProcessing.SourceType.TypeVector], defaultValue=None))
         self.addParameter(QgsProcessingParameterNumber('dispersaldistance', 'Dispersal distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=0))
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber('Horizontaldistance', 'Horizontal distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=None))
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=None))
         self.addParameter(QgsProcessingParameterNumber('Verticaldistance', 'Vertical distance',
-                                                       type=QgsProcessingParameterNumber.Double, defaultValue=None))
-        self.addParameter(QgsProcessingParameterFeatureSink('Range', 'Range', type=QgsProcessing.TypeVectorAnyGeometry,
+                                                       type=QgsProcessingParameterNumber.Type.Double, defaultValue=None))
+        self.addParameter(QgsProcessingParameterFeatureSink('Range', 'Range', type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, defaultValue=None))
 
     def processAlgorithm(self, parameters, context, model_feedback):

@@ -1,6 +1,6 @@
 import os
 
-from qgis.core import QgsRasterLayer, QgsVectorLayer, QgsProject
+from qgis.core import Qgis, QgsMessageLog, QgsRasterLayer, QgsVectorLayer, QgsProject
 
 UPPATH = lambda _path, n: os.sep.join(_path.split(os.sep)[:-n])
 CURR_PATH = UPPATH(__file__, 2)
@@ -12,7 +12,7 @@ def addTileLayer():
     if raster_layer.isValid():
         QgsProject.instance().addMapLayer(raster_layer)
     else:
-        print('invalid layer')
+        QgsMessageLog.logMessage('invalid layer', 'GeoEASIN', Qgis.MessageLevel.Warning)
 
 
 def addWMSCopernicusRiver():
@@ -28,7 +28,7 @@ def addWMSCopernicusRiver():
     if raster_layer.isValid():
         QgsProject.instance().addMapLayer(raster_layer)
     else:
-        print('invalid layer')
+        QgsMessageLog.logMessage('invalid layer', 'GeoEASIN', Qgis.MessageLevel.Warning)
 
 
 def addWMSCopernicusCLC2018():
@@ -41,11 +41,10 @@ def addWMSCopernicusCLC2018():
     crs = 'EPSG:4326'
     urlWithParams = f'url={url}&layers={layers}&styles={styles}&format={format}&crs={crs}'
     raster_layer = QgsRasterLayer(urlWithParams, layer_name, 'wms')
-    print(urlWithParams)
     if raster_layer.isValid():
         QgsProject.instance().addMapLayer(raster_layer)
     else:
-        print('invalid layer')
+        QgsMessageLog.logMessage('invalid layer', 'GeoEASIN', Qgis.MessageLevel.Warning)
 
 
 def addWMSCopernicusNatura2000N2k2018():
@@ -58,23 +57,20 @@ def addWMSCopernicusNatura2000N2k2018():
     crs = 'EPSG:4326'
     urlWithParams = f'url={url}&layers={layers}&styles={styles}&format={format}&crs={crs}'
     raster_layer = QgsRasterLayer(urlWithParams, layer_name, 'wms')
-    print(urlWithParams)
     if raster_layer.isValid():
         QgsProject.instance().addMapLayer(raster_layer)
     else:
-        print('invalid layer')
+        QgsMessageLog.logMessage('invalid layer', 'GeoEASIN', Qgis.MessageLevel.Warning)
 
 
 def addCountriesLayer():
     # get the path to the shapefile e.g. /home/project/data/ports.shp
-    plugin_dir = os.path.dirname(__file__)
-
     layer = "data/ne_10m_admin_0_countries/ne_10m_admin_0_countries.shp"
 
     path_layer = os.path.join(CURR_PATH, layer)
 
     virtual_layer = QgsVectorLayer(path_layer, "ne_10m_admin_0_countries", "ogr")
     if not virtual_layer.isValid():
-        print("Layer failed to load!")
+        QgsMessageLog.logMessage("Layer failed to load!", 'GeoEASIN', Qgis.MessageLevel.Warning)
     else:
         QgsProject.instance().addMapLayer(virtual_layer)

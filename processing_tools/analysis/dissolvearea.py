@@ -19,13 +19,13 @@ class DissolveDistributionArea(QgsProcessingAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(
             QgsProcessingParameterVectorLayer('distributionarea', 'Distribution species area from EASIN data',
-                                              types=[QgsProcessing.TypeVectorAnyGeometry], defaultValue=None))
+                                              types=[QgsProcessing.SourceType.TypeVectorAnyGeometry], defaultValue=None))
         self.addParameter(
-            QgsProcessingParameterField('biodiversityfield', 'Biodiversity field', type=QgsProcessingParameterField.Any,
+            QgsProcessingParameterField('biodiversityfield', 'Biodiversity field', type=QgsProcessingParameterField.DataType.Any,
                                         parentLayerParameterName='distributionarea', allowMultiple=True,
                                         defaultValue=None))
         self.addParameter(QgsProcessingParameterFeatureSink('DissolvedDistributionArea', 'Dissolved distribution area',
-                                                            type=QgsProcessing.TypeVectorAnyGeometry,
+                                                            type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, defaultValue=None))
 
     def processAlgorithm(self, parameters, context, model_feedback):

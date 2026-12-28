@@ -19,7 +19,7 @@ class EnvironmentStatistics(QgsProcessingAlgorithm):
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer('speciedistribution', 'Species distribution',
-                                                            types=[QgsProcessing.TypeVectorPolygon], defaultValue=None))
+                                                            types=[QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None))
         self.addParameter(
             QgsProcessingParameterRasterLayer('Environmentlayer', 'Environment raster variable (band or multi band)',
                                               defaultValue=None))

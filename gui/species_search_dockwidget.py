@@ -24,22 +24,51 @@
 
 import json
 import os
-import re
 from datetime import datetime
 from functools import partial
-from urllib import request
+from urllib.parse import quote
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QFont
-from PyQt5.QtWidgets import QTreeWidgetItem, QMessageBox
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import pyqtSignal
-from qgis.core import Qgis, QgsMessageLog, QgsVectorLayer, QgsGeometry, QgsFeature, QgsProject
+from qgis.PyQt.QtCore import Qt, QUrl, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QFont
+from qgis.PyQt.QtNetwork import QNetworkRequest
+from qgis.PyQt.QtWidgets import QTreeWidgetItem, QMessageBox
+from qgis.core import (
+    Qgis,
+    QgsBlockingNetworkRequest,
+    QgsFeature,
+    QgsGeometry,
+    QgsMessageLog,
+    QgsProject,
+    QgsVectorLayer,
+)
 
-from ..tools.tools import replaceSpaces
+API_URL = 'https://easin.jrc.ec.europa.eu/apixg'
 
 FORM_CLASS, _ = uic.loadUiType(os.path.join(
     os.path.dirname(__file__), 'species_search_dockwidget_base.ui'))
+
+
+def log(message, level=Qgis.MessageLevel.Info):
+    QgsMessageLog.logMessage(str(message), 'GeoEASIN', level)
+
+
+def fetch_json(url):
+    """GET a JSON document with the QGIS network stack.
+
+    It uses the proxy and the timeout configured in QGIS.
+    """
+    http = QgsBlockingNetworkRequest()
+    error = http.get(QNetworkRequest(QUrl(url)), True)
+    if error != QgsBlockingNetworkRequest.ErrorCode.NoError:
+        raise RuntimeError(http.errorMessage() or 'Network error')
+    return json.loads(bytes(http.reply().content()).decode('utf-8'))
+
+
+def to_year(value):
+    """The API pads unknown years with blanks."""
+    value = str(value or '').strip()
+    return int(value) if value.isdigit() else 0
 
 
 def search_for(d, lst):
@@ -81,19 +110,19 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self.treeWidgetData.setHeaderItem(QTreeWidgetItem(["Specie", ""]))
         self.treeWidgetData.setColumnWidth(0, 300)
         self.treeWidgetData.itemDoubleClicked.connect(partial(self.add_grid_layer))
-        self.treeWidgetData.sortByColumn(0, Qt.AscendingOrder)
+        self.treeWidgetData.sortByColumn(0, Qt.SortOrder.AscendingOrder)
 
         # Tab
         self.tabWidget.setCurrentIndex(0)
 
         # CheckBox filters
-        self.cb_IsEUConcern.setCheckState(1)
-        self.cb_IsHighImpact.setCheckState(1)
-        self.cb_IsOutermostConcern.setCheckState(1)
+        self.cb_IsEUConcern.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsHighImpact.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsOutermostConcern.setCheckState(Qt.CheckState.PartiallyChecked)
         ## API2
-        self.cb_IsMSConcern.setCheckState(1)
-        self.cb_IsPartNative.setCheckState(1)
-        self.cb_IsHorizonScanning.setCheckState(1)
+        self.cb_IsMSConcern.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsPartNative.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsHorizonScanning.setCheckState(Qt.CheckState.PartiallyChecked)
 
         self.cb_IsEUConcern.setEnabled(False)
         self.cb_IsHighImpact.setEnabled(False)
@@ -183,22 +212,23 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         self.data = None
         self.data_filter = None
+        self.dict_to_search_for = {}
         self.total = 0
         self.sub_total = 0
 
         # self.lineSpecieText.clear()
         self.treeWidgetData.clear()
 
-        self.requestInfo.setText(f'Info')
+        self.requestInfo.setText('Info')
 
         self.enable_filter(False)
 
-        self.cb_IsEUConcern.setCheckState(1)
-        self.cb_IsHighImpact.setCheckState(1)
-        self.cb_IsOutermostConcern.setCheckState(1)
-        self.cb_IsMSConcern.setCheckState(1)
-        self.cb_IsPartNative.setCheckState(1)
-        self.cb_IsHorizonScanning.setCheckState(1)
+        self.cb_IsEUConcern.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsHighImpact.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsOutermostConcern.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsMSConcern.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsPartNative.setCheckState(Qt.CheckState.PartiallyChecked)
+        self.cb_IsHorizonScanning.setCheckState(Qt.CheckState.PartiallyChecked)
 
         # self.rb_Impact_All.setChecked(True)
         # self.rb_Impact_High.setChecked(False)
@@ -217,30 +247,20 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """
         self.clean_results()
 
-        term = self.lineSpecieText.text()
-        term2 = re.sub('\\s+', ' ', term)
-        term3 = replaceSpaces(term2)
+        term = ' '.join(self.lineSpecieText.text().split())
 
         self.logText.appendPlainText(datetime.now().strftime("%Y/%m/%d, %H:%M:%S"))
 
         try:
-            self.url = f'https://easin.jrc.ec.europa.eu/apixg/catxg/term/{term3}'
-            print(self.url)
-            # self.url = f'https://easin.jrc.ec.europa.eu/api/cat/term/{term3}'
-            req = request.Request(self.url)
-
-            with request.urlopen(req) as f:
-                data_json = json.loads(f.read().decode('utf-8'))
-                # self.data = data_json['results']
-                self.data = data_json
-                self.searchAPI(self.data, True)
-
+            self.url = f'{API_URL}/catxg/term/{quote(term, safe="")}'
+            self.data = fetch_json(self.url)
         except Exception as error:
-            print(f'Error: {error}')
             self.requestInfo.setText("Connection error")
-            self.logText.appendPlainText("Connection error")
-            QgsMessageLog.logMessage(
-                f'Error: {error}', level=Qgis.Critical)
+            self.logText.appendPlainText(f"Connection error: {error}")
+            log(f'Error: {error}', Qgis.MessageLevel.Critical)
+            return
+
+        self.searchAPI(self.data, True)
 
     def searchAPI(self, data, add_log=False):
         """
@@ -253,7 +273,7 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         # self.sub_total = len(data) if data and data != msg else 0
 
-        if data == msg:
+        if data == msg or isinstance(data, dict):
             self.requestInfo.setText(f'{msg}')
             self.logText.appendPlainText(f'- Term of search: {self.lineSpecieText.text()} ')
             self.logText.appendPlainText(f'- API URL: {self.url} ')
@@ -285,7 +305,6 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 item_level0.setForeground(1, QColor("blue"))
                 item_level0.setToolTip(1, 'Double click to add')
 
-                # print(item_level0)
                 self.treeWidgetData.addTopLevelItem(item_level0)
 
                 for dataLevel1 in dataLevel0.items():
@@ -312,9 +331,10 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     else:
                         item_level_1 = QTreeWidgetItem(item_level0, [key_level_1, str(value_level_1)])
                         self.treeWidgetData.addTopLevelItem(item_level_1)
-        except:
-            self.requestInfo.setText(f'Info')
-            # print('except')
+        except (KeyError, TypeError, AttributeError) as error:
+            self.requestInfo.setText('Unexpected response from EASIN')
+            self.logText.appendPlainText(f'- Unexpected response: {error}')
+            log(f'Unexpected response: {error}', Qgis.MessageLevel.Critical)
 
     def add_grid_layer(self, treeitem, item):
         """
@@ -335,13 +355,10 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 advice_message = 'Depending on the number of grids to download, the process may take some time. \n\n' \
                                  'Do you wish to continue? '
                 reply = QMessageBox.question(self.iface.mainWindow(), 'Add grid to map', advice_message,
-                                             QMessageBox.Yes,
-                                             QMessageBox.Cancel)
-                if reply == QMessageBox.Yes:
-                    print('0. Acepta info y Lanza la funcion create_layer', 'idgrid', idgrid)
+                                             QMessageBox.StandardButton.Yes,
+                                             QMessageBox.StandardButton.Cancel)
+                if reply == QMessageBox.StandardButton.Yes:
                     self.create_layer(idgrid, name_layer)
-                else:
-                    print('Cancel by user')
 
     def apply_filters(self, control_name):
         """
@@ -349,8 +366,10 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         @return:
         """
 
+        if not self.data:
+            return  # nothing to filter (e.g. while the form is being reset)
+
         self.treeWidgetData.clear()
-        print('apply_filters', self.data)
 
         filter_mapping = {
             'Is EU concern': 'IsEUConcern',
@@ -369,16 +388,16 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         data_filter = []
         check_state = control_name.checkState()
 
-        if check_state == 2:
+        if check_state == Qt.CheckState.Checked:
             item = {attribute_name: True}
             self.dict_to_search_for.update(item)
             data_filter = search_for(self.dict_to_search_for, self.data)
-        elif check_state == 0:
+        elif check_state == Qt.CheckState.Unchecked:
             item = {attribute_name: False}
             self.dict_to_search_for.update(item)
             data_filter = search_for(self.dict_to_search_for, self.data)
         else:
-            del self.dict_to_search_for[attribute_name]
+            self.dict_to_search_for.pop(attribute_name, None)
             data_filter = search_for(self.dict_to_search_for, self.data)
 
         self.treeWidgetData.clear()
@@ -394,10 +413,8 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         radio_btn = self.sender()
         data_filter = []
-        print('onClickedImpact',self.data)
 
         if radio_btn.isChecked():
-            print(radio_btn.text())
             if radio_btn.text() == 'True':
                 item = {"IsHighImpact": True, }
                 self.dict_to_search_for.update(item)
@@ -411,7 +428,7 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 data_filter = search_for(self.dict_to_search_for, self.data)
 
             else:
-                del self.dict_to_search_for["IsHighImpact"]
+                self.dict_to_search_for.pop("IsHighImpact", None)
                 data_filter = search_for(self.dict_to_search_for, self.data)
 
         self.treeWidgetData.clear()
@@ -423,6 +440,9 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         @return:
         """
+
+        if not self.data:
+            return  # nothing to filter (e.g. while the form is being reset)
 
         radio_btn = self.sender()
         data_filter = []
@@ -449,7 +469,7 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 data_filter = search_for(self.dict_to_search_for, self.data)
 
             else:
-                del self.dict_to_search_for["Status"]
+                self.dict_to_search_for.pop("Status", None)
                 data_filter = search_for(self.dict_to_search_for, self.data)
 
         self.treeWidgetData.clear()
@@ -486,49 +506,31 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         def fetch_data(speciesid, skip):
 
-            # url_grid = f'https://easin.jrc.ec.europa.eu/api/geo/speciesid/' \
-            # f'{speciesid}/layertype/grid/take/50/skip/{skip}'
-            url_grid = f'https://easin.jrc.ec.europa.eu/apixg/geoxg/speciesid/' \
-                       f'{speciesid}/layertype/grid/skip/{skip}/take/50'
+            url_grid = f'{API_URL}/geoxg/speciesid/{quote(speciesid, safe="")}' \
+                       f'/layertype/grid/skip/{skip}/take/50'
 
-            print(url_grid)
-
-            # self.logText.appendPlainText(f'- API Geospatial Web Service URL: {url_grid} ')
-
-            req = request.Request(url_grid)
-
-            self.requestInfo.setText(f'...requesting grid info')
+            self.requestInfo.setText('...requesting grid info')
 
             try:
-                with request.urlopen(req) as f:
-                    respuesta = json.loads(f.read().decode('utf-8'))
-                    ## print(respuesta)
-                    return respuesta
-
+                return fetch_json(url_grid)
             except Exception as error:
-                print(f'Error: {error}')
                 self.requestInfo.setText(f"- API Error: {error}")
                 self.logText.appendPlainText(f"- API Error: {error}")
-                QgsMessageLog.logMessage(
-                    f'API Error: {error}', level=Qgis.Critical)
+                log(f'API Error: {error}', Qgis.MessageLevel.Critical)
 
         def addGrid(temp, apidata):
             temp.startEditing()
-            # print('apidata', apidata)
             for feature in apidata:
                 geom = QgsGeometry.fromWkt(feature['Wkt'])
                 feat = QgsFeature()
                 feat.setGeometry(geom)
 
-                year_min = feature['YearMin'].replace("    ", "0")
-                year_max = feature['YearMax'].replace("    ", "0")
-
                 feat.setAttributes([
                     feature['LayerRecordId'],
                     feature['SpeciesId'],
                     feature['SpeciesName'],
-                    int(year_min),
-                    int(year_max),
+                    to_year(feature['YearMin']),
+                    to_year(feature['YearMax']),
                     feature['Reference'],
                     feature['Native'],
                     feature['DataPartner'],
@@ -541,23 +543,16 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         if isinstance(results, dict):
             self.requestInfo.setText(
-                f"Info: There are no results based on your search critieria. Please check the parameters you passed.")
+                "Info: There are no results based on your search critieria. Please check the parameters you passed.")
             self.logText.appendPlainText(f"- Info: {results}")
         else:
             while len_results > 0 and isinstance(results, list):
                 results = fetch_data(speciesid, skip)
-                print('1.- fetch_data', len_results)
-                print('2.- len_results', len_results)
                 is_a_list = isinstance(results, list)
-                print('3.- comprueba si es una lista', is_a_list)
                 if is_a_list:
                     skip += 50
-                    print('4.- skip += 50', skip)
-                    ## results = new_data['results']
                     len_results = len(results)
                     grid_count += len_results
-                    print('5.- Actualiza nº de grids', grid_count)
-                    print('6.- lanzaría addGridd')
                     addGrid(temp, results)
 
         if temp.featureCount() > 0:
@@ -566,13 +561,13 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             QgsProject.instance().addMapLayer(temp)
 
             self.requestInfo.setText(f'{layer_name} layer added. Total grids: {temp.featureCount()}')
-            self.iface.messageBar().pushMessage("INFO", f'{layer_name} layer added.', Qgis.Info, 5)
+            self.iface.messageBar().pushMessage("INFO", f'{layer_name} layer added.', Qgis.MessageLevel.Info, 5)
 
             self.logText.appendPlainText('')
             self.logText.appendPlainText(datetime.now().strftime("%Y/%m/%d, %H:%M:%S"))
             self.logText.appendPlainText(f'- Grid layer added: {layer_name}')
             self.logText.appendPlainText(f'- Total grids: {temp.featureCount()}')
-            self.logText.appendPlainText(f'- Attributtes summary:')
+            self.logText.appendPlainText('- Attributtes summary:')
 
 
             attributes_list = ["YearMin", "YearMax", "DataPartner", "Reference", "Native"]
@@ -599,13 +594,8 @@ class GeoEASINDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
             advice_message = 'Do you want to zoom in the new layer?'
             reply = QMessageBox.question(self.iface.mainWindow(), 'Add grid to map', advice_message,
-                                         QMessageBox.Yes,
-                                         QMessageBox.Cancel)
-            if reply == QMessageBox.Yes:
+                                         QMessageBox.StandardButton.Yes,
+                                         QMessageBox.StandardButton.Cancel)
+            if reply == QMessageBox.StandardButton.Yes:
                 self.iface.setActiveLayer(temp)
                 self.iface.zoomToActiveLayer()
-            else:
-                print('Cancel')
-
-        else:
-            print('No results')

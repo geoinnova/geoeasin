@@ -24,16 +24,16 @@ class HydroNetworkDispersion(QgsProcessingAlgorithm):
             QgsProcessingParameterRasterLayer('ModeloDigitaldeElevacinDEM', 'Digital Elevation Model (DEM)',
                                               defaultValue=None))
         self.addParameter(
-            QgsProcessingParameterNumber('Tamaodepxel', 'Watershed size', type=QgsProcessingParameterNumber.Double,
+            QgsProcessingParameterNumber('Tamaodepxel', 'Watershed size', type=QgsProcessingParameterNumber.Type.Double,
                                          minValue=-1.79769e+308, maxValue=1.79769e+308, defaultValue=None))
         self.addParameter(QgsProcessingParameterFeatureSink('HydroNetworkAffected', 'Hydro network affected',
-                                                            type=QgsProcessing.TypeVectorAnyGeometry,
+                                                            type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, defaultValue=None))
         self.addParameter(QgsProcessingParameterFeatureSink('WatershedsAffected', 'Watersheds affected',
-                                                            type=QgsProcessing.TypeVectorAnyGeometry,
+                                                            type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, defaultValue=None))
         self.addParameter(QgsProcessingParameterFeatureSink('TotalWatershedAffected', 'Total watershed affected',
-                                                            type=QgsProcessing.TypeVectorAnyGeometry,
+                                                            type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                             createByDefault=True, supportsAppend=True,
                                                             defaultValue=None))
 
@@ -83,7 +83,6 @@ class HydroNetworkDispersion(QgsProcessingAlgorithm):
             'GRASS_REGION_PARAMETER': None,
             'coordinates': parameters['Coordenadadeinvasin'],
             'input': outputs['ElementosTotalesDeRed']['drainage'],
-            'output': 'TEMPORARY_OUTPUT',
             'output': QgsProcessing.TEMPORARY_OUTPUT
         }
         outputs['AnalisisDeCuencaAfectada'] = processing.run('grass7:r.water.outlet', alg_params, context=context,

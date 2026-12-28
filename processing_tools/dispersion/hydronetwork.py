@@ -20,10 +20,10 @@ class HydroNetwork(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterRasterLayer('DigitalElevationModelDEM', 'Digital Elevation Model (DEM)',
                                                             defaultValue=None))
         self.addParameter(
-            QgsProcessingParameterNumber('Watershedsize', 'Watershed size', type=QgsProcessingParameterNumber.Double,
+            QgsProcessingParameterNumber('Watershedsize', 'Watershed size', type=QgsProcessingParameterNumber.Type.Double,
                                          defaultValue=None))
         self.addParameter(QgsProcessingParameterVectorDestination('HydroNetwork', 'Hydro network',
-                                                                  type=QgsProcessing.TypeVectorAnyGeometry,
+                                                                  type=QgsProcessing.SourceType.TypeVectorAnyGeometry,
                                                                   createByDefault=True, defaultValue=None))
 
     def processAlgorithm(self, parameters, context, model_feedback):
